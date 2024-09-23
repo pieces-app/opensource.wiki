@@ -382,9 +382,9 @@ type askCopilotMsg = {
     replaceable?: { // if you would like to use the 'accept changes' feature with this message, include this. this is used whenever copilot is specifically modifying code that is present in the user's project, i.e: adding comments to code
       filePath: string, // the filepath of the code to replace
       rangeToReplace: { // this is the location in the file to replace with the generated code, it's important to note that the Copilot will send back the exact structure given to it within the 'acceptChanges' callback
-        start: Map, // if you are using specifiedLengthInstead, then these can just be empty
-        end: Map,
-        specifiedLength?: number // use this if it's easier to simply provide a specified length
+        start: Map, // the start position of the range to replace
+        end: Map, // the ending position of the range to replace
+        specifiedLength?: number // the specified length of the range to replace
       },
       files: { // specified files to use as context
         parent?: string, // the parent folder of the files
