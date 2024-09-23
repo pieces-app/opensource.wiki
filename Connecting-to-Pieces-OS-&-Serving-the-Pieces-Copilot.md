@@ -149,7 +149,9 @@ If you would like to convert CSS color strings to an argb format, you can use th
 
 <details>
 <summary> Code snippet to convert CSS color string to ARGB integers </summary>
+
 ```typescript
+
 import rgba from 'color-rgba';
 
 function evaluateCalcExpression(expression: string): string {
