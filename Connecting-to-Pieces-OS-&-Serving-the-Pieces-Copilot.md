@@ -363,3 +363,23 @@ type askCopilotMsg = {
   }
 }
 ```
+
+### 'acceptChanges' message type
+
+This message is sent from the Copilot to the Extension when the user clicks on the 'accept changes' button. It's important to note that this button will only show up if a 'replaceable' is included in the 'askCopilot' message to the Copilot.
+
+```typescript
+type acceptChangesMsg = {
+  type: "acceptChanges",
+  destination: "extension",
+  data: {
+    range: { // this range should be the exact same 'rangeToReplace' that was included in the 'askCopilot' message to the Copilot
+      start: Map,
+      end: Map,
+      specifiedLength?: number
+    },
+    filePath: string, // the 'filePath' that was specified in the replaceable in the 'askCopilot' message to the Copilot
+    text: string // the text to replace in the given file location specified in this message
+  }
+}
+```
