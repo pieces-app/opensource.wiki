@@ -1,4 +1,3 @@
-# How to connect to Pieces OS & serve the Pieces Copilot
 This will provide the first initial steps to connect to Pieces OS and serve the Pieces Copilot from a localhost port. You can then use this port to open the Copilot in any browser, webview, or iframe.
 
 ## 1. Install Pieces OS
