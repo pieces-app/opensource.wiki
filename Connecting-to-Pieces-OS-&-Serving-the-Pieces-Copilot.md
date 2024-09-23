@@ -52,7 +52,7 @@ Because of this, it's useful to the UX to include some version gates prior to st
 import * as semver from 'semver'; // at Pieces we use semantic versioning: https://semver.org/
 
 const maxVersion = 11.0.0;
-const minVersion = 10.0.0;
+const minVersion = 10.1.8;
 
 const version = await fetch('http://localhost:1000/.well-known/version') // also present as WellKnownApi.getWellknownVersion in the generated SDK's https://github.com/pieces-app/pieces-os-client-sdk-for-typescript/blob/main/core/apis/WellKnownApi.ts#L112
   .then((res) => res.text())
