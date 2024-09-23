@@ -87,17 +87,22 @@ const fullCopilotURL = new URL(`http://localhost:${copilotPort}`);
 
 Query params are utilized to allow an extension to declare specific behaviors by the Copilot, as well as to improve the user experience.
 
+### 'application' query param
 The simplest query param is 'application', this param is used simply to notify the Copilot which app it is running in.
 
 ```javascript
 fullCopilotURL.searchParams.append('application', JSON.stringify(await connectToPiecesOS()));
 ```
 
+### 'state' query param
+
 Another query param that is present is 'state'. This query param is simply attaching the JSON string that the Copilot gives the integration within the 'persistState' callback, which we will outline later in the message passing documentation.
 
 ```javascript
 fullCopilotURL.searchParams.append('state', getCopilotState()); // getCopilotState is something you need to implement, this will return the JSON string that the Copilot gives you in the 'persistState' callback. As named, it should be persistent through Copilot sessions.
 ```
+
+### 'theme' query param
 
 The Copilot also uses a query parameter for an extension to declare what theme the user is using. This allows for the Copilot to hopefully blend into the user's code editor.
 
@@ -167,7 +172,7 @@ function evaluateCalcExpression(expression: string): string {
 	}
 }
 
-export function evaluateCalcInColorString(colorString: string): string {
+function evaluateCalcInColorString(colorString: string): string {
 	// Regular expression to match calc expressions
 	const calcRegex = /calc\(([^)]+)\)/g;
 	// Find all calc expressions in the string
@@ -188,7 +193,7 @@ export function evaluateCalcInColorString(colorString: string): string {
 	return evaluatedColorString;
 }
 
-function cssColorToArgb(color: string) {
+export default function cssColorToArgb(color: string) {
 	function rgbaToArgb(r: number, g: number, b: number, a: number): number {
 		// Ensure the values are within the correct range
 		r = Math.max(0, Math.min(255, r));
@@ -217,36 +222,75 @@ function cssColorToArgb(color: string) {
 	return rgbaToArgb(rgbaValues[0], rgbaValues[1], rgbaValues[2], rgbaValues[3]);
 }
 
-export default function getTheme() {
-	const style = getComputedStyle(document.body);
-	const darkMode = document.body.classList.contains('theme-dark');
-	try {
-		const theme = {
-			darkMode,
-			error: cssColorToArgb(style.getPropertyValue('--text-error')),
-			onPrimary: cssColorToArgb(style.getPropertyValue('--text-normal')),
-			onSecondary: cssColorToArgb(style.getPropertyValue('--text-normal')),
-			onSurface: cssColorToArgb(style.getPropertyValue('--text-normal')),
-			primary: cssColorToArgb(style.getPropertyValue('--text-normal')),
-			primaryContainer: cssColorToArgb(
-				style.getPropertyValue('--background-modifier-border-hover')
-			),
-			scaffoldBackgroundColor: cssColorToArgb(
-				style.getPropertyValue('--background-secondary')
-			),
-			secondary: cssColorToArgb(
-				style.getPropertyValue('--background-modifier-border')
-			),
-			surface: cssColorToArgb(style.getPropertyValue('--interactive-normal')),
-		};
-
-		return theme;
-	} catch (e) {
-		console.log(e);
-		return {
-			darkMode,
-		};
-	}
-}
 ```
+</details>
+
+
+### 'capabilities' query param
+
+The capabilities query param is how the extension declares what capabilities should be present within the Copilot. This is important as it tells the Copilot which features should be present, for example inserting code at the cursor. The capabilities query param is defined as an integer that utilizes bit flags. [Here is a good source that explains bit flags.](https://docs.rs/bitflags/latest/bitflags/)
+
+It's important to note that each of these capabilities correspond to a type of message that the Copilot will be sending to the integration in order to utilize the feature. These messages will be outlined in the next section of this document.
+
+| Enum   | description |int    | binary  |
+| ---    | ---         | ---   | ---     |
+|insertAtCursor|Insert text within the current editor at the cursor position|1|0000_0001|
+|askCopilot|Ask the copilot a question. Possibly relevant to a given selection|2|0000_0010|
+|acceptChanges|Accept the copilot's suggested generated code and replace the existing range|4|0000_0100|
+|displayNotification|Display a notification to the user|8|0000_1000|
+|persistState|Save the CopilotState information.|16|0001_0000|
+|previewAsset|Preview a given asset in Markdown|32|0010_0000|
+|openSettings|Open the general settings menu for the given extension|64|0100_0000|
+|searchAssets|Open the general settings menu for the given extension|128|1000_0000|
+|launchPos|The integration can launch Pieces OS|256|0000_0001 << 8|
+|installPos|The integration can install Pieces OS|512|0000_0010 << 8|
+
+Example:
+If the integration can 'insertAtCursor' and 'askCopilot', the 'capabilities' query parameter would be 'capabilities=3'
+
+<details>
+<summary> Copilot capabilities bitflags example code </summary>
+
+```typescript
+export enum CopilotCapabilities {
+  insertAtCursor =        0b0000_0001, // 1
+  askCopilot =            0b0000_0010, // 2
+  acceptChanges =         0b0000_0100, // 4
+  displayNotification =   0b0000_1000, // 8
+  persistState =          0b0001_0000, // 16
+  previewAsset =          0b0010_0000, // 32
+  openSettings =          0b0100_0000, // 64
+  searchAssets =          0b1000_0000, // 128
+  launchPos =             0b0000_0001 << 8, // 256
+  installPos =            0b0000_0010 << 8, // 512
+  corsProxy =             0b0000_0100 << 8, // 1024
+  setTheme =              0b0000_1000 << 8, // 2048
+  addToContext =          0b0001_0000 << 8, // 4092
+  copyToClipboard =       0b0010_0000 << 8, // 8192
+  loaded =                0b0100_0000 << 8, // 16384
+  pasteFromClipboard =    0b1000_0000 << 8, // 32768
+}
+
+url.searchParams.append(
+    'capabilities',
+    (
+      CopilotCapabilities.insertAtCursor |
+      CopilotCapabilities.askCopilot |
+      CopilotCapabilities.acceptChanges |
+      CopilotCapabilities.displayNotification |
+      CopilotCapabilities.persistState |
+      CopilotCapabilities.previewAsset |
+      CopilotCapabilities.openSettings |
+      CopilotCapabilities.launchPos |
+      CopilotCapabilities.installPos |
+      CopilotCapabilities.corsProxy |
+      CopilotCapabilities.setTheme |
+      CopilotCapabilities.addToContext |
+      CopilotCapabilities.copyToClipboard |
+      CopilotCapabilities.loaded |
+      CopilotCapabilities.pasteFromClipboard
+    ).toString()
+  );
+```
+
 </details>
