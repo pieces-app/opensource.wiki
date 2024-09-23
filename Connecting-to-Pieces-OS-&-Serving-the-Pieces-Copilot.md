@@ -305,7 +305,7 @@ url.searchParams.append(
 
 The Copilot utilizes the message passing paradigm in order to facilitate communication between it and the specific integration.
 
-Each message is a JSON string that has 3 properties: `type`, `destination`, and `data`. The `type` property declares which kind of message it is. The `destination` property declares where the message's destination is, either 'extension' or 'webview'. A destination of 'webview' means the message should be handled by the Copilot itself, and a destination of 'extension' means the integration should be handling the message. The `data` property declares whatever special data needs to be passed along with the message.
+Each message is a JSON object that has 3 properties: `type`, `destination`, and `data`. The `type` property declares which kind of message it is. The `destination` property declares where the message's destination is, either 'extension' or 'webview'. A destination of 'webview' means the message should be handled by the Copilot itself, and a destination of 'extension' means the integration should be handling the message. The `data` property declares whatever special data needs to be passed along with the message.
 
 It's important to note that in order to get the Copilot webview to post certain messages to the extension, i.e 'insertAtCursor', the extension must declare via its capabilities bitflags that it is capable of doing so.
 
@@ -318,7 +318,7 @@ window.addEventListener('message', (event) => {
 
 ### 'insertAtCursor' message type
 
-This message will be passed from the Copilot to the extension in order to insert some code at the user's cursor. (as a result of the user clicking the 'Insert at Cursor' button.
+This message will be passed from the Copilot to the extension in order to insert some code at the user's cursor. (as a result of the user clicking the 'Insert at Cursor' button.)
 
 Example message:
 ```typescript
@@ -332,6 +332,8 @@ type insertAtCursorMsg = {
 ### 'askCopilot' message type
 
 This message is used by the integration in order to ask the copilot something. Included in this message is the query, context, and other information that is necessary to perform the query.
+
+One example of using this message type in an existing integration is in VS Code: highlight some code, right click, select Pieces > Ask Copilot, enter a query, and hit enter
 
 Example message:
 ```typescript
@@ -368,6 +370,7 @@ type askCopilotMsg = {
 
 This message is sent from the Copilot to the Extension when the user clicks on the 'accept changes' button. It's important to note that this button will only show up if a 'replaceable' is included in the 'askCopilot' message to the Copilot.
 
+
 ```typescript
 type acceptChangesMsg = {
   type: "acceptChanges",
@@ -382,4 +385,370 @@ type acceptChangesMsg = {
     text: string // the text to replace in the given file location specified in this message
   }
 }
+```
+
+### 'displayNotification' message type
+
+This message is sent from the Copilot to the extension in order to display a notification
+
+One scenario when this message is fired is when you click on the 'share' button on a code block in the copilot
+
+Example message:
+```typescript
+/**
+ * These notification action types are set up this way to be scalable.
+ * 
+ * Currently we only support the 'open_link' notification action
+ * 
+ * An example 'OPEN_LINK' notification action will have the following JSON structure:
+ * 
+ * {
+ *   type: "OPEN_LINK",
+ *   title: string,
+ *   params: {
+ *     url: string
+ *   }
+ * }
+ **/
+enum NotificationActionTypeEnum {
+  OPEN_LINK = 'OPEN_LINK',
+}
+
+type NotificationActionTypeToParams = {
+  [NotificationActionTypeEnum.OPEN_LINK]: { url: string };
+};
+
+type NotificationAction<T extends NotificationActionTypeEnum> = {
+  type: T;
+  params: NotificationActionTypeToParams[T];
+  title: string;
+};
+
+type displayNotificationMsg = {
+  type: "displayNotification",
+  destination: "extension",
+  data: {
+    type: "success" | "warning" | "error", // the type of notification
+    message: string, // the message to display
+    title: string, // the title of the notification
+    actions: NotificationAction<NotificationActionTypeEnum>[] // action buttons to display within the notification, i.e: a button that opens a documentation website
+  }
+}
+```
+
+### 'persistState' message type
+
+This message is passed from the Copilot to the Extension in order to update the persisted data.
+
+The data that is passed in along with this should be used as the ['state' query param](#state-query-param) in future sessions of the copilot
+
+As a note, it's possible to get many 'persistState' messages in a short time frame. Because of this, you should probably debounce the writing of the persistent state.
+
+This message is fired whenever an action happens within the Copilot that changes the persisted state i.e: selecting a different LLM
+
+Example of saving the state with debouncing:
+```typescript
+let timeoutId: NodeJS.Timeout | undefined = undefined;
+window.addEventListener('message', (e) => {
+    if (e.data.type === 'persistState') {
+    clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => {
+      saveState(e.data.data); // implement the saveState method that will store the Copilot persistent state for retrieval on future sessions of the Copilot via the 'state' query param
+    }, 200)
+  }
+});
+```
+
+Example message:
+```typescript
+type persistStateMsg = {
+  type: "persistState",
+  destination: "extension",
+  data: string // JSON string containing the state that should be persisted
+}
+```
+
+### 'previewAsset' message type
+
+This message is passed from the Copilot to the extension in order to open a saved snippet
+
+This message is fired when you click on the 'view material' button that is present on a code block after saving it to Pieces in the Copilot
+
+Example message:
+```typescript
+type previewAssetMsg = {
+  type: "previewAsset",
+  destination: "extension",
+  data: string // the assetId to preview
+}
+```
+
+### 'openSettings' message type
+
+This message is passed from the Copilot to the extension in order to open Pieces Extension settings within the editor
+
+This message is fired when you click on the 'settings' button in the bottom right of the conversation list in the Copilot
+
+Example message:
+```typescript
+// this msg does not have any "data" property as no information is needed other than the type of message
+type openSettingsMsg = {
+  type: "openSettings",
+  destination: "extension"
+}
+```
+
+### 'searchAssets' message type
+
+This message is passed form the Copilot to the extension in order to open a 'search assets' feature with a specified query.
+
+This message is fired when you click on the 'find similar snippets' button on a code block in the Copilot.
+
+Example message:
+
+```typescript
+type searchAssetsMsg = {
+  type: "searchAssets",
+  destination: "extension",
+  data: string // the search query to put in the assets search bar
+}
+```
+
+### 'launchPos' message type
+
+This message is passed from the Copilot to the extension in order to launch Pieces OS
+
+One simple way to open Pieces OS from a frontend or backend environment is to simply open the `pieces://launch` deeplink URI.
+
+As a small note, it's not important to implement this as Pieces OS will need to be running to have the Copilot opened in the first place, there will be further notes about this lower in this document.
+
+Example Message:
+```typescript
+type launchPosMessage = {
+  type: "launchPos",
+  destination: "extension"
+}
+```
+
+### 'installPos' message type
+
+This message is passed from the Copilot to the extension in order to install Pieces.
+
+Similar to the 'launchPos' message type, this one is not important to implement as the Copilot cannot even start running prior to installation of Pieces OS.
+
+How to install Pieces OS on macOS, linux and windows via CLI commands:
+
+MacOS:
+```bash
+PKG_URL="https://builds.pieces.app/stages/production/macos_packaging/pkg-pos-launch-only${arch === 'arm64' ? '-arm64' : ''}/download"
+TMP_PKG_PATH="/tmp/Pieces-OS-Launch.pkg"
+echo "Downloading Pieces OS .pkg file from $PKG_URL..."
+curl -L "$PKG_URL" -o "$TMP_PKG_PATH"
+if [ -f "$TMP_PKG_PATH" ]; then
+    echo "Pieces OS Download successful, installing the package..."
+    open "$TMP_PKG_PATH"
+    echo "Pieces OS Installation complete."
+else
+    echo "Failed to download and install Pieces OS."
+fi
+```
+
+Windows:
+```powershell
+Add-AppxPackage -Appinstaller https://builds.pieces.app/stages/production/appinstaller/os_server.appinstaller -ErrorAction Stop -Verbose ; Start-Process shell:appsFolder\\com.MeshIntelligentTechnologi.PiecesOS_84gz00a5z79wr!osserver'
+```
+
+Linux:
+```bash
+# only ubuntu based Linux distros are supported
+sudo snap install pieces-os && sudo snap connect pieces-os:process-control :process-control && sudo snap install pieces-for-developers && pieces-os
+```
+
+Example message:
+```typescript
+type installPosMsg = {
+  type: "installPos",
+  destination: "extension"
+}
+```
+
+### 'corsProxy' message type
+
+This message is passed from the Copilot to the Extension in order for the extension to act as a proxy for requests that would be blocked by cors: i.e when you add a website as context, it must be fetched by the Copilot to be used as context
+
+This is also the first instance of a message that is bidirectional, meaning that the Copilot is awaiting the extension's response after this message is sent.
+
+Example message:
+```typescript
+type corsProxyRequestMsg = {
+  type: "corsProxy",
+  destination: "extension":
+  data: {
+    url: string,
+    options?: RequestInit // this is actually a subset of RequestInit https://developer.mozilla.org/en-US/docs/Web/API/RequestInit, main importance here is to make sure to use the options['headers'] if they are present
+  },
+  responseId: string // this is a UUID that is used by the Copilot to pair asynchronous request / response messages
+}
+
+type corsProxyResponseMsg = {
+  type: "corsProxy",
+  destination: "webview",
+  data: string, // this is the raw body text of the response to the HTTP request
+  responseId: string // this is the same UUID that was passed in with the corsProxy request
+}
+```
+
+Example bidirectional communication: 
+```typescript
+window.addEventListener('message', async (e) => {
+  if (e.data.destination === 'webview') return;
+
+  if (e.data.type !== 'corsProxy') return;
+
+  // replace this fetch with something that will be able to act as a proxy for CORS
+  const response = await fetch(e.data.data.url, e.data.data.options)
+    .then((data) => data.text())
+    .catch(() => "");
+
+  // post the message back to the Copilot as it is awaiting a response
+  window.postMessage({
+    type: "corsProxy",
+    destination: "webview",
+    data: response,
+    responseId: e.data.responseId
+  })
+});
+```
+
+### 'setTheme' message type
+
+This message is passed from the Extension to the Copilot in order to set the theme of the Copilot when the user changes their theme
+
+The theme object should be of the same type that is used in the ['theme' query parameter](#theme-query-param) outlined earlier
+
+Example message:
+```typescript
+type setThemeMsg = {
+  type: "setTheme",
+  destination: "webview",
+  data: Map // this is the theme object that is outlined earlier in the 'theme' query param section of this document
+}
+```
+
+### 'addToContext' message type
+
+This message is passed from the Extension to the Copilot in order to add some context to the current conversation
+
+One example of this message in an existing integration is in vscode: open the file explorer, right click on a file, Pieces > Add To Copilot Context
+
+Example message:
+```typescript
+type addToContextMsg = {
+  type: 'addToContext',
+  destination: 'webview',
+  data: {
+    action: 'addAnchorsToContext',
+    files: Array<string>, // list of absolute file paths to add to context,
+    folders: Array<string>, // list of absolute folder paths to add to context
+  }
+}
+```
+
+### 'copyToClipboard' message type
+
+This message is passed from the Copilot to the Extension in order to copy some text to the Clipboard
+
+This message is not necessary to implement if the iFrame or web browser that is rendering the Copilot has access to writing to the Clipboard
+
+This message type is currently only required in the VS Code plugin as the iFrame that renders the Copilot does not have clipboard access
+
+Example message:
+```typescript
+type copyToClipboardMsg = {
+  type: "copyToClipboard",
+  destination: "extension",
+  data: string // the contents to copy to the clipboard
+}
+```
+
+### 'loaded' message type
+
+This message is passed from the Copilot to the Extension in order to notify that it is ready for communication
+
+It's important to ensure that prior to sending a message to the Copilot, i.e sending an 'askCopilot' message, we first have to await the 'loaded' message. This ensures that the Copilot application has fully booted up and is ready for communication.
+
+Example message:
+```typescript
+type loadedMsg = {
+  type: "loaded",
+  destination: "extension"
+}
+```
+
+Example awaiting a loaded message prior to sending an askCopilot message
+```typescript
+let resolveLoading: (() => void) | null = null; // function to resolve the loadingPromise
+const loadingPromise = new Promise((res) => { // promise that is resolved when the Copilot is finished loading
+  resolveLoading = res;
+})
+
+window.addEventListener('message', (e) => {
+  if (e.data.destination === 'webview') return;
+
+  if (e.data.type === 'loaded') resolveLoading(); // when a 'loaded' message is received, resolve the loadingPromise
+})
+
+async function askCopilotAwaitingLoadingExample() {
+  await loadingPromise; // await the loading promise prior to sending an 'askCopilot' message
+  window.postMessage({
+    destination: 'webview',
+    type: 'askCopilot',
+    query: 'hello world'
+  })
+}
+```
+
+### 'pasteFromClipboard' message type
+
+This message is passed from the Copilot to the Extension in order to perform a clipboard paste
+
+This message is not necessary to implement if the iFrame or web browser that is rendering the Copilot has access to writing to the Clipboard
+
+This message type is currently only required in the VS Code plugin as the iFrame that renders the Copilot does not have clipboard access
+
+This is another example of a bidirectional message, the Copilot is expecting that the extension returns the contents of the clipboard
+
+Example message:
+```typescript
+type pasteFromClipboardRequestMsg = {
+  type: "pasteFromClipboard",
+  destination: "extension",
+  responseId: string // UUID used by the Copilot to pair an asynchronous request and response message pair
+}
+
+type pasteFromClipboardResponseMsg = {
+  type: "pasteFromClipboard",
+  destination: "webview",
+  responseId: string, // same UUID that was given in the pasteFromClipboardRequestMsg
+  data: string // the current contents of the clipboard
+}
+```
+
+Example bidirectional communication: 
+```typescript
+window.addEventListener('message', async (e) => {
+  if (e.data.destination === 'webview') return;
+
+  if (e.data.type !== 'pasteFromClipboard') return;
+
+  const clipboard = await window.navigator.clipboard.read();
+
+  // post the message back to the Copilot as it is awaiting a response
+  window.pasteFromClipboard({
+    type: "corsProxy",
+    destination: "webview",
+    data: clipboard,
+    responseId: e.data.responseId
+  })
+});
 ```
