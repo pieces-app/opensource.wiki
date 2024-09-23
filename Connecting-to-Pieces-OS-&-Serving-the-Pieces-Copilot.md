@@ -385,11 +385,11 @@ type askCopilotMsg = {
         start: Map, // the start position of the range to replace
         end: Map, // the ending position of the range to replace
         specifiedLength?: number // the specified length of the range to replace
-      },
-      files: { // specified files to use as context
-        parent?: string, // the parent folder of the files
-        paths: Array<string> // the list of paths to use as context
       }
+    },
+    files?: { // specified files to use as context
+      parent?: string, // the parent folder of the files
+      paths: Array<string> // the list of absolute file paths to use as context (not folders)
     }
   }
 }
