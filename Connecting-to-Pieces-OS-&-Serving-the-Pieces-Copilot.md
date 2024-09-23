@@ -244,6 +244,12 @@ It's important to note that each of these capabilities correspond to a type of m
 |searchAssets|Open the general settings menu for the given extension|128|1000_0000|
 |launchPos|The integration can launch Pieces OS|256|0000_0001 << 8|
 |installPos|The integration can install Pieces OS|512|0000_0010 << 8|
+|corsProxy|The integration can serve as a cors proxy, allowing the Copilot to fetch websites|1024|0000_0100 << 8|
+|setTheme|The integration can set the theme when it changes|2048|0000_1000 << 8|
+|addToContext|The integration can add some context to the current conversation|4096|0001_0000 << 8|
+|copyToClipboard|The integration must override `window.navigator.clipboard.write`|8192|0010_0000 << 8|
+|loaded|The integration needs to await the Copilot initialization|16384|0100_0000 << 8|
+|pasteFromClipboard|The integration must override `window.navigator.clipboard.read`|32768|1000_0000 << 8|
 
 Example:
 If the integration can 'insertAtCursor' and 'askCopilot', the 'capabilities' query parameter would be 'capabilities=3'
