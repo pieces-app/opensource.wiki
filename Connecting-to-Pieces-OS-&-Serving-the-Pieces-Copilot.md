@@ -139,8 +139,112 @@ Each theme color should be passed to the Copilot as an [argb integer](https://le
         onError: <argb int>
     }
 ```
-
+Attach the 'theme' query param like so:
 ```javascript
 const theme = getTheme(); // implement `getTheme` to return the JSON structure outlined above
 fullCopilotURL.searchParams.append('theme', JSON.stringify(theme));
 ```
+
+If you would like to convert CSS color strings to an argb format, you can use this code:
+
+<details>
+<summary> Code snippet to convert CSS color string to ARGB integers </summary>
+```typescript
+import rgba from 'color-rgba';
+
+function evaluateCalcExpression(expression: string): string {
+	// Remove "calc(" and ")" and replace percentage values
+	let sanitizedExpression = expression.replace(/calc\(|\)/g, '');
+
+	if (sanitizedExpression.contains('%')) {
+		sanitizedExpression = sanitizedExpression.replace('%', '');
+		const res = Math.round(evaluate(sanitizedExpression));
+		return res + '%';
+	} else {
+		return Math.round(evaluate(sanitizedExpression)).toString();
+	}
+}
+
+export function evaluateCalcInColorString(colorString: string): string {
+	// Regular expression to match calc expressions
+	const calcRegex = /calc\(([^)]+)\)/g;
+	// Find all calc expressions in the string
+	const matches = colorString.match(calcRegex);
+
+	if (!matches) return colorString; // No calc expressions found
+
+	let evaluatedColorString = colorString;
+
+	matches.forEach((match) => {
+		const evaluatedValue = evaluateCalcExpression(match);
+		evaluatedColorString = evaluatedColorString.replace(
+			match,
+			evaluatedValue.toString()
+		);
+	});
+
+	return evaluatedColorString;
+}
+
+function cssColorToArgb(color: string) {
+	function rgbaToArgb(r: number, g: number, b: number, a: number): number {
+		// Ensure the values are within the correct range
+		r = Math.max(0, Math.min(255, r));
+		g = Math.max(0, Math.min(255, g));
+		b = Math.max(0, Math.min(255, b));
+		a = Math.max(0, Math.min(255));
+
+		// Combine the values into a single 32-bit integer
+		const argb = (a << 24) | (r << 16) | (g << 8) | b;
+		return argb;
+	}
+
+	const noCalc = evaluateCalcInColorString(color).replace(/[\n]+/g, ''); // Replace all whitespace characters (including spaces and newlines) globally
+
+	const rgbaValues = rgba(noCalc);
+	for (let i = 0; i < rgbaValues.length; i++) {
+		if (i === 3) {
+			rgbaValues[i] = Math.round(rgbaValues[i]! * 255);
+		} else {
+			rgbaValues[i] = Math.round(rgbaValues[i]);
+		}
+	}
+
+	if (!rgbaValues.length) throw new Error('unsupported color ' + color);
+
+	return rgbaToArgb(rgbaValues[0], rgbaValues[1], rgbaValues[2], rgbaValues[3]);
+}
+
+export default function getTheme() {
+	const style = getComputedStyle(document.body);
+	const darkMode = document.body.classList.contains('theme-dark');
+	try {
+		const theme = {
+			darkMode,
+			error: cssColorToArgb(style.getPropertyValue('--text-error')),
+			onPrimary: cssColorToArgb(style.getPropertyValue('--text-normal')),
+			onSecondary: cssColorToArgb(style.getPropertyValue('--text-normal')),
+			onSurface: cssColorToArgb(style.getPropertyValue('--text-normal')),
+			primary: cssColorToArgb(style.getPropertyValue('--text-normal')),
+			primaryContainer: cssColorToArgb(
+				style.getPropertyValue('--background-modifier-border-hover')
+			),
+			scaffoldBackgroundColor: cssColorToArgb(
+				style.getPropertyValue('--background-secondary')
+			),
+			secondary: cssColorToArgb(
+				style.getPropertyValue('--background-modifier-border')
+			),
+			surface: cssColorToArgb(style.getPropertyValue('--interactive-normal')),
+		};
+
+		return theme;
+	} catch (e) {
+		console.log(e);
+		return {
+			darkMode,
+		};
+	}
+}
+```
+</details>
