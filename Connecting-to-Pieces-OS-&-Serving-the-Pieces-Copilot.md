@@ -102,7 +102,7 @@ fullCopilotURL.searchParams.append('state', getCopilotState()); // getCopilotSta
 The Copilot also uses a query parameter for an extension to declare what theme the user is using. This allows for the Copilot to hopefully blend into the user's code editor.
 
 Each theme color should be passed to the Copilot as an [argb integer] (https://learn.microsoft.com/en-us/windows/win32/api/gdipluscolor/nf-gdipluscolor-color-color(argb)). Here is the JSON structure for the theme object:
-```json
+```
     {
         // True if this theme is a Dark theme. Otherwise false.
         darkMode: boolean,
@@ -140,7 +140,7 @@ Each theme color should be passed to the Copilot as an [argb integer] (https://l
     }
 ```
 
-```javscript
+```javascript
 const theme = getTheme(); // implement `getTheme` to return the JSON structure outlined above
 fullCopilotURL.searchParams.append('theme', JSON.stringify(theme));
 ```
