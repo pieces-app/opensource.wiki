@@ -300,3 +300,35 @@ url.searchParams.append(
 ```
 
 </details>
+
+## 5. Message passing
+
+The Copilot utilizes the message passing paradigm in order to facilitate communication between it and the specific integration.
+
+Each message is a JSON string that has 3 properties: `type`, `destination`, and `data`. The `type` property declares which kind of message it is. The `destination` property declares where the message's destination is, either 'extension' or 'webview'. A destination of 'webview' means the message should be handled by the Copilot itself, and a destination of 'extension' means the integration should be handling the message. The `data` property declares whatever special data needs to be passed along with the message.
+
+It's important to note that in order to get the Copilot webview to post certain messages to the extension, i.e 'insertAtCursor', the extension must declare via its capabilities bitflags that it is capable of doing so.
+
+```javascript
+window.addEventListener('message', (event) => {
+  if (event.data.destination === 'webview') return; // the message is meant for the webview, these will be handled by the Copilot
+  handleExtensionMessage(event); // implement `handleExtensionMessage` to handle the messages to the extension
+});
+```
+
+### 'insertAtCursor' message type
+
+This message will be passed from the Copilot to the extension in order to insert some code at the user's cursor. (as a result of the user clicking the 'Insert at Cursor' button.
+
+Example message:
+```typescript
+type insertAtCursorMsg = {
+  type: "insertAtCursor",
+  destination: "extension",
+  data: string, // this is the code that will be inserted at the cursor
+}
+```
+
+### 'askCopilot' message type
+
+This message is 
