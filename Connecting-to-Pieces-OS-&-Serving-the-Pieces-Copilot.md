@@ -259,7 +259,7 @@ export default function cssColorToArgb(color: string) {
 
 The capabilities query param is how the extension declares what capabilities should be present within the Copilot. This is important as it tells the Copilot which features should be present, for example inserting code at the cursor. The capabilities query param is defined as an integer that utilizes bit flags. [Here is a good source that explains bit flags.](https://docs.rs/bitflags/latest/bitflags/)
 
-It's important to note that each of these capabilities correspond to a type of message that the Copilot will be sending to the integration in order to utilize the feature. These messages will be outlined in the next section of this document.
+It's important to note that each of these capabilities correspond to a type of message that the Copilot will be sending to the integration in order to utilize the feature (or vice versa). These messages will be outlined in the next section of this document.
 
 | Enum   | description |int    | binary  |
 | ---    | ---         | ---   | ---     |
