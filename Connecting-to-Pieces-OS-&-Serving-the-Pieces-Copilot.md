@@ -21,7 +21,7 @@ async function connectToPiecesOS(port) {
   };
 
   try {
-    const response = await fetch(endpoint, {
+    const response = await fetch(endpoint, { // also present as connectorApi.connect within the generated SDK's https://github.com/pieces-app/pieces-os-client-sdk-for-typescript/blob/main/core/apis/ConnectorApi.ts#L103
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -56,7 +56,7 @@ async function getCopilotURLFromPiecesOS(port, application) {
   };
 
   try {
-    const response = await fetch(endpoint, {
+    const response = await fetch(endpoint, { // also present as osApi.osAppletLaunch within the generated SDK's https://github.com/pieces-app/pieces-os-client-sdk-for-typescript/blob/main/core/apis/OSApi.ts#L183
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -91,7 +91,7 @@ Query params are utilized to allow an extension to declare specific behaviors by
 The simplest query param is 'application', this param is used simply to notify the Copilot which app it is running in.
 
 ```javascript
-fullCopilotURL.searchParams.append('application', JSON.stringify(await connectToPiecesOS()));
+fullCopilotURL.searchParams.append('application', JSON.stringify(await connectToPiecesOS())); // example of connectToPiecesOS is shown above
 ```
 
 ### 'state' query param
@@ -752,3 +752,67 @@ window.addEventListener('message', async (e) => {
   })
 });
 ```
+
+## 6. iFrame Or not?
+
+If possibile, you should simply set the URL of the webview to the Copilot URL that is constructed as shown earlier in this document.
+
+In the case that you cannot do this (maybe the editor is already a browser, kind of like VS Code), then you will end up needing to use an iFrame.
+
+There are some minor differences in how to communicate with the Copilot in this scenario.
+
+```typescript
+
+// If you are using an IFrame you should use
+const iframe = document.querySelector('iframe');
+iframe?.contentWindow?.postMessage(msg, '*'); // it's necessary to add the '*' as the 2nd parameter in the post message function as this allows any origin to post the message
+
+// instead of 
+window.postMessage(msg);
+```
+
+Also when you are creating the iFrame in the HTML, you should add some 'allow' attributes to the HTML so it can read and write to the clipboard:
+
+```html
+<iframe allow="clipboard-read; clipboard-write;" style="width: 100%; height: 100%; margin: 0px; overflow: hidden; border: none;" src="COPILOT URL HERE">
+```
+
+## 7. Pieces OS is not running
+
+In the event that Pieces OS is not running, this means that the Copilot will not be able to be rendered. This is because Pieces OS itself is the one that locally serves the Copilot.
+
+Because of this, it's very important to the UX to include a 'Pieces OS is not running' screen in the event that it is not.
+
+Here is an example of one:
+![Pieces OS not running example UX](pieces-os-not-running-copilot.png)
+
+## 8. Breaking API changes
+
+Occasionally we will release changes that are breaking to Pieces OS and the Copilot.
+
+These changes are typically contained within new major Pieces OS versions (as of writing we are on 10.x.x)
+
+Because of this, it's useful to the UX to include some version gates prior to starting the Copilot.
+
+```typescript
+import * as semver from 'semver'; // at Pieces we use semantic versioning: https://semver.org/
+
+const maxVersion = 11.0.0;
+const minVersion = 10.0.0;
+
+const version = await fetch('http://localhost:1000/.well-known/version') // also present as WellKnownApi.getWellknownVersion in the generated SDK's https://github.com/pieces-app/pieces-os-client-sdk-for-typescript/blob/main/core/apis/WellKnownApi.ts#L112
+  .then((res) => res.text())
+  .catch(() => null);
+
+if (!version) return; // Pieces OS is likely not running if this request fails
+
+if (semver.gte(version, maxVersion)) {
+  // the integration needs to be updated in order to make sure the breaking changes are accounted for
+}
+
+if (semver.lt(version, minVersion)) {
+  // Pieces OS needs to be updated to make sure the breaking changes are accounted for
+}
+```
+
+In the event that the users's Pieces OS version is not compatible with the version of the extension they have installed, they must either update the extension or Pieces OS prior to utilizing the Copilot.
