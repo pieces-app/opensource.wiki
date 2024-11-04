@@ -78,10 +78,8 @@ In the event that the users's Pieces OS version is not compatible with the versi
 async function getCopilotURLFromPiecesOS(port, application) {
   const endpoint = `http://localhost:${port}/os/applet/launch`;
   const data = {
-    inactiveOSServerApplet: {
-      type: 'COPILOT',
-      parent: application,
-    },
+    type: 'COPILOT',
+    parent: application,
   };
 
   try {
@@ -97,7 +95,7 @@ async function getCopilotURLFromPiecesOS(port, application) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
 
-    const copilotPort = await response.json();
+    const copilotPort = (await response.json()).port;
     return copilotPort;
   } catch (error) {
     console.error('Error:', error);
