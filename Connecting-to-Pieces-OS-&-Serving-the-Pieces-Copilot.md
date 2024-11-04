@@ -33,8 +33,8 @@ async function connectToPiecesOS(port) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
 
-    const application = await response.json();
-    return application;
+    const context = await response.json();
+    return context;
   } catch (error) {
     console.error('Error:', error);
     throw error;
@@ -74,7 +74,7 @@ In the event that the users's Pieces OS version is not compatible with the versi
 ## 3. Serve the Pieces OS Copilot & Retrieve the localhost port:
 
 ```javascript
-// Requires the `Application` object returned from the `/connect` API above.
+// Requires the `Application` object returned from the `/connect` API above. The `/connect` call will return a `Context` object where `application` is a property of that object.
 async function getCopilotURLFromPiecesOS(port, application) {
   const endpoint = `http://localhost:${port}/os/applet/launch`;
   const data = {
