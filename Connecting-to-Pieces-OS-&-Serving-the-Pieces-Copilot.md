@@ -268,7 +268,7 @@ It's important to note that each of these capabilities correspond to a type of m
 |persistState|Save the CopilotState information.|16|0001_0000|
 |previewAsset|Preview a given asset in Markdown|32|0010_0000|
 |openSettings|Open the general settings menu for the given extension|64|0100_0000|
-|searchAssets|Open the general settings menu for the given extension|128|1000_0000|
+|searchAssets|Perform a search for a saved snippet and display the results|128|1000_0000|
 |launchPos|The integration can launch Pieces OS|256|0000_0001 << 8|
 |installPos|The integration can install Pieces OS|512|0000_0010 << 8|
 |corsProxy|The integration can serve as a cors proxy, allowing the Copilot to fetch websites|1024|0000_0100 << 8|
